@@ -1,6 +1,7 @@
 package legalparty
 
 import (
+	"strconv"
 	"strings"
 
 	errorfamily "github.com/larsartmann/go-error-family"
@@ -287,7 +288,7 @@ func ParseCountryCode(s string) (CountryCode, error) {
 	v := strings.ToUpper(strings.TrimSpace(s))
 	if len(v) != 2 || !isAllUpperAlpha(v) {
 		return "", errorfamily.NewRejection("legalparty.country.invalid",
-			"invalid country code "+s+" (want an ISO 3166-1 alpha-2 code)")
+			"invalid country code "+strconv.Quote(s)+" (want an ISO 3166-1 alpha-2 code)")
 	}
 
 	if _, ok := countryCodeSet[v]; !ok {

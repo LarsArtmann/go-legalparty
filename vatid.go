@@ -1,31 +1,36 @@
 package legalparty
 
 import (
-	"strconv"
+	"regexp"
+	"slices"
+	"strings"
 
 	errorfamily "github.com/larsartmann/go-error-family"
 )
 
-// Spec constants for the VAT ID rules: named so the regulation
-// numbers they encode stay greppable next to their use sites.
+// Spec constants for the VAT ID pipeline: named so the rule each one
+// encodes stays greppable next to its use site.
 const (
-	minVATIDLength = 3 // two-letter country prefix plus at least one digit
-	deVATLength    = 9 // German USt-IdNr. national part is 9 digits
+	minVATIDLength = 3 // shortest VAT prefix plus at least one digit
 
-	iso7064Seed   = 5  // ISO 7064 Mod 11,10 seed (python-stdnum reference)
-	iso7064Weight = 2  // ISO 7064 Mod 11,10 digit weight
-	iso7064Mod11  = 11 // ISO 7064 Mod 11,10 intermediate modulus
-	iso7064Mod10  = 10 // ISO 7064 Mod 11,10 final radix
+	// swissVATPrefix is the one three-letter VAT prefix. It is matched
+	// before the two-letter form so a UID is never split into CH plus a
+	// national part that starts with E.
+	swissVATPrefix = "CHE"
 )
 
-// VATID is a value-added tax identifier in its canonical EU-prefixed form
-// ("DE136695976", "PL1234567890"). It is deliberately a different type from
-// [TaxNumber]: a VAT ID starts with a country prefix, a national tax number
-// never does, and conflating the two rejects valid values on both sides.
+// VATID is a value-added tax identifier in canonical VAT-prefixed form
+// ("DE136695976", "ATU13585627", "CHE100155212"). It is deliberately a
+// different type from [TaxNumber]: a VAT ID starts with the prefix of its
+// jurisdiction, a national tax number never does, and conflating the two
+// rejects valid values on both sides.
 //
-// Germany validates the full ISO 7064 Mod 11,10 checksum; the other known
-// forms are format-validated. Unprefixed domestic forms (e.g. a bare NIP)
-// must be normalized to the prefixed form by the caller.
+// The prefix is an assigned ISO 3166-1 alpha-2 code, except for the VAT-only
+// prefixes EL (Greece), XI (Northern Ireland) and CHE (Switzerland). Germany,
+// Austria, Switzerland and Poland validate a real checksum; every other
+// jurisdiction in vatRules is shape-checked, and the rest falls back to a
+// digits-only window. Unprefixed domestic forms (e.g. a bare NIP) must be
+// normalized to the prefixed form by the caller.
 type VATID string
 
 // ParseVATID validates and constructs a VATID in canonical prefixed form.
@@ -36,27 +41,17 @@ func ParseVATID(s string) (VATID, error) {
 			"a VAT ID carries a country prefix and a national part, got "+s)
 	}
 
-	cc, err := ParseCountryCode(v[:2])
+	prefix, national, err := splitVATID(v)
 	if err != nil {
-		return "", errorfamily.NewRejection("legalparty.vat_id.prefix_invalid",
-			"a VAT ID starts with a country prefix: "+err.Error())
-	}
-
-	national := v[2:]
-	// Austria's UID officially writes as ATU + 8 digits: the leading U is
-	// display format, not part of the identifier. Strip it so the 8-digit
-	// fixed-length shape check applies uniformly to ATU-form and bare
-	// digits input; the stored canonical form keeps the U out only of the
-	// shape check — VATID(v) still stores the caller's prefixed spelling.
-	if cc == "AT" && len(national) > 0 && national[0] == 'U' {
-		national = national[1:]
-	}
-
-	if err := validateVATNationalPart(cc, national); err != nil {
 		return "", err
 	}
 
-	return VATID(v), nil
+	national, err = validateVATNationalPart(prefix, national)
+	if err != nil {
+		return "", err
+	}
+
+	return VATID(prefix + national), nil
 }
 
 // IsValid reports whether the value parses as a VATID in canonical
@@ -68,121 +63,160 @@ func (v VATID) IsValid() bool {
 	return err == nil
 }
 
-func validateVATNationalPart(cc CountryCode, national string) error {
-	if err := validateVATCharacters(cc, national); err != nil {
-		return err
+// splitVATID splits a normalized VAT ID into its VAT prefix and the
+// national part behind it. A VAT prefix is an assigned ISO 3166-1 alpha-2
+// code unless the VAT scheme adds one outside that set: the EU writes
+// Greece as EL and Northern Ireland as XI, Switzerland writes its UID with
+// CHE (python-stdnum, stdnum/eu/vat.py and stdnum/ch/uid.py).
+func splitVATID(v string) (string, string, error) {
+	vatOnlyPrefixes := [...]string{swissVATPrefix, "EL", "XI"}
+
+	prefix, national := v[:2], v[2:]
+	if strings.HasPrefix(v, swissVATPrefix) {
+		prefix, national = swissVATPrefix, v[len(swissVATPrefix):]
 	}
 
-	return validateVATLength(cc, national)
-}
-
-// validateVATCharacters checks the national part's alphabet: digits only,
-// except the Dutch form which carries the literal B separator.
-func validateVATCharacters(cc CountryCode, national string) error {
-	for _, r := range national {
-		switch {
-		case r >= '0' && r <= '9':
-			continue
-		case r >= 'A' && r <= 'Z':
-			if cc != "NL" {
-				return errorfamily.NewRejection("legalparty.vat_id.national_invalid",
-					"the national part of a "+string(cc)+" VAT ID carries only digits")
-			}
-		default:
-			return errorfamily.NewRejection("legalparty.vat_id.national_invalid",
-				"the national part of a VAT ID carries only uppercase letters and digits")
+	if !slices.Contains(vatOnlyPrefixes[:], prefix) {
+		if _, err := ParseCountryCode(prefix); err != nil {
+			return "", "", errorfamily.NewRejection("legalparty.vat_id.prefix_invalid",
+				"a VAT ID starts with the prefix of its country: "+rejectionMessage(err))
 		}
 	}
 
-	return nil
+	return prefix, national, nil
 }
 
-// validateVATLength enforces the per-jurisdiction national-part shape.
-func validateVATLength(cc CountryCode, national string) error {
-	switch cc {
-	case "DE":
-		return validateDEVAT(national)
-	case "NL":
-		return validateNLVAT(national)
-	case "AT", "PL":
-		return validateFixedLengthVAT(cc, national)
-	default:
-		return validateGenericVAT(national)
+// vatRule is one jurisdiction's contract for the national part of a VAT ID.
+type vatRule struct {
+	// canonical maps the national part as typed onto the spelling VATID
+	// stores; nil keeps the typed spelling.
+	canonical func(national string) string
+	// shape is the alphabet and length the canonical spelling must have.
+	shape vatShape
+	// check enforces the jurisdiction's checksum and rejects with
+	// legalparty.vat_id.checksum_failed; nil means shape-checked only.
+	check func(national string) error
+}
+
+// vatShape is the shape of a national part: the pattern its canonical
+// spelling must match, and that pattern in words for the rejection message.
+type vatShape struct {
+	matches *regexp.Regexp
+	wanted  string
+}
+
+// newVatShape compiles a national-part shape: pattern is matched against
+// the canonical spelling, wanted names it in the
+// legalparty.vat_id.national_invalid message.
+func newVatShape(pattern, wanted string) vatShape {
+	return vatShape{matches: regexp.MustCompile(pattern), wanted: wanted}
+}
+
+// vatRuleTable is the jurisdiction spec behind ParseVATID: the dedicated
+// rules by VAT prefix and the generic row every other prefix takes.
+type vatRuleTable struct {
+	dedicated map[string]vatRule
+	generic   vatRule
+}
+
+// ruleFor returns the dedicated rule of a VAT prefix, or the generic row.
+func (t vatRuleTable) ruleFor(prefix string) vatRule {
+	if rule, ok := t.dedicated[prefix]; ok {
+		return rule
+	}
+
+	return t.generic
+}
+
+// vatRules is the jurisdiction table behind ParseVATID: one dedicated rule
+// per VAT prefix that has one, a digits window for every other prefix.
+//
+// AT, CHE and PL are ports of the published reference implementation
+// python-stdnum (stdnum/at/uid.py, stdnum/ch/uid.py, stdnum/pl/nip.py); the
+// independent gobl library (regimes/at, regimes/ch) computes the same check
+// digits. CH is the ISO code behind CHE and takes the Swiss rule too, so a
+// UID cannot skip its check digit by the prefix it is typed with. CY, ES and
+// IE take their shapes from stdnum/cy/vat.py, stdnum/es/nif.py and
+// stdnum/ie/vat.py, where IE is the union with gobl's regimes/ie so neither
+// reference's valid numbers are refused; FR takes its shape from gobl's
+// regimes/fr. Those four are shape-checked only, by design (ROADMAP:
+// checksums are demand-gated).
+//
+//nolint:gochecknoglobals // hand-maintained jurisdiction table; a copy per call would hide the spec from readers
+var vatRules = vatRuleTable{
+	generic: vatRule{shape: newVatShape(`^\d{8,12}$`, "8 to 12 digits")},
+	dedicated: map[string]vatRule{
+		"AT": {
+			canonical: canonicalATVAT,
+			shape:     newVatShape(`^U\d{8}$`, "U plus 8 digits"),
+			check:     vatChecksum("Austrian UID", validATVATChecksum),
+		},
+		"CHE": swissVATRule(),
+		// The ISO code a UID is sometimes typed with: checked as the same
+		// UID and stored as typed.
+		"CH": swissVATRule(),
+		"CY": {shape: newVatShape(`^\d{8}[A-Z]$`, "8 digits plus a letter")},
+		"DE": {
+			shape: newVatShape(`^\d{9}$`, "9 digits"),
+			check: vatChecksum("German USt-IdNr.", validDEVATChecksum),
+		},
+		"ES": {shape: newVatShape(`^[A-Z0-9]\d{7}[A-Z0-9]$`, "a letter or digit, 7 digits, and a letter or digit")},
+		"FR": {shape: newVatShape(`^[A-Z0-9]{2}\d{9}$`, "a two-character tax key plus 9 digits")},
+		"IE": {
+			shape: newVatShape(
+				`^\d(?:[A-Z+*]\d{5}[A-W]|\d{6}[A-W][A-W]?)$`,
+				"7 digits plus one or two letters, or a digit, a letter, 5 digits and a letter",
+			),
+		},
+		"NL": {shape: newVatShape(`^\d{9}B\d{2}$`, "9 digits, B, and 2 digits")},
+		"PL": {
+			shape: newVatShape(`^\d{10}$`, "10 digits"),
+			check: vatChecksum("Polish NIP", validNIPChecksum),
+		},
+	},
+}
+
+// swissVATRule is the rule of both Swiss prefixes: CHE, the VAT prefix, and
+// CH, the ISO code. The stored spelling is the one typed.
+func swissVATRule() vatRule {
+	return vatRule{
+		canonical: canonicalCHEVAT,
+		shape:     newVatShape(`^\d{9}$`, "9 digits"),
+		check:     vatChecksum("Swiss UID", validCHEUIDChecksum),
 	}
 }
 
-func validateDEVAT(national string) error {
-	if len(national) != deVATLength {
-		return errorfamily.NewRejection("legalparty.vat_id.national_invalid",
-			"a German USt-IdNr. is DE followed by exactly 9 digits")
+// validateVATNationalPart checks the national part against its
+// jurisdiction's rule and returns it in the spelling VATID stores.
+func validateVATNationalPart(prefix, national string) (string, error) {
+	rule := vatRules.ruleFor(prefix)
+
+	typed := national
+	if rule.canonical != nil {
+		national = rule.canonical(national)
 	}
 
-	if !validDEVATChecksum(national) {
-		return errorfamily.NewRejection("legalparty.vat_id.checksum_failed",
-			"USt-IdNr. "+national+" fails the ISO 7064 Mod 11,10 checksum")
+	if !rule.shape.matches.MatchString(national) {
+		return "", rejectVATShape(prefix, rule.shape.wanted, typed)
 	}
 
-	return nil
-}
-
-func validateNLVAT(national string) error {
-	if len(national) != 12 || national[9] != 'B' || !isAllDigits(national[:9]) || !isAllDigits(national[10:]) {
-		return errorfamily.NewRejection("legalparty.vat_id.national_invalid",
-			"a Dutch BTW-nummer is NL followed by 9 digits, B, and 2 digits")
-	}
-
-	return nil
-}
-
-// validateFixedLengthVAT checks the single-length national forms
-// (AT: 8 digits, PL: 10 digits).
-func validateFixedLengthVAT(cc CountryCode, national string) error {
-	var want int
-
-	switch cc {
-	case "AT":
-		want = 8
-	case "PL":
-		want = 10
-	}
-
-	if len(national) != want {
-		return errorfamily.NewRejection("legalparty.vat_id.national_invalid",
-			"the national part of a "+string(cc)+" VAT ID is "+strconv.Itoa(want)+" digits")
-	}
-
-	return nil
-}
-
-// validateGenericVAT checks jurisdictions without a dedicated rule.
-func validateGenericVAT(national string) error {
-	if len(national) < 8 || len(national) > 12 {
-		return errorfamily.NewRejection("legalparty.vat_id.national_invalid",
-			"the national part of this VAT ID is 8 to 12 characters")
-	}
-
-	return nil
-}
-
-// validDEVATChecksum applies the ISO 7064 Mod 11,10 checksum to the full
-// nine-digit German national part. Faithful port of the published reference
-// implementation (python-stdnum, stdnum/iso7064/mod_11_10.py): the checksum
-// runs over ALL digits with a seed of 5 and is valid iff it equals 1.
-// Verified vectors: BMF/BZSt example DE136695976 validates, DE136695978
-// fails, calc('79462') == '3', calc('00200667308') == '5'.
-func validDEVATChecksum(national string) bool {
-	check := iso7064Seed
-
-	for i := range len(national) {
-		d := int(national[i] - '0')
-
-		base := check
-		if base == 0 {
-			base = iso7064Mod10
+	if rule.check != nil {
+		if err := rule.check(national); err != nil {
+			return "", err
 		}
-
-		check = ((base*iso7064Weight)%iso7064Mod11 + d) % iso7064Mod10
 	}
 
-	return check == 1
+	return national, nil
+}
+
+// rejectVATShape rejects a national part of the wrong alphabet or length
+// with legalparty.vat_id.national_invalid, naming the prefix, the wanted
+// shape and the part as typed.
+func rejectVATShape(prefix, wanted, typed string) error {
+	if typed == "" {
+		typed = "nothing"
+	}
+
+	return errorfamily.NewRejection("legalparty.vat_id.national_invalid",
+		"the national part of a VAT ID with prefix "+prefix+" is "+wanted+", got "+typed)
 }

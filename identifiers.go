@@ -1,6 +1,7 @@
 package legalparty
 
 import (
+	"errors"
 	"strconv"
 	"strings"
 
@@ -120,6 +121,12 @@ func (r RegisterRef) Validate() error {
 	return nil
 }
 
+// IsValid reports whether both halves of the reference are present,
+// discarding the rejection. The zero value is not valid.
+func (r RegisterRef) IsValid() bool {
+	return r.Validate() == nil
+}
+
 // normalizeTaxIdentifier uppercases and strips the separator characters
 // national tax forms carry (spaces, slashes, dashes, dots).
 func normalizeTaxIdentifier(s string) string {
@@ -137,6 +144,24 @@ func normalizeTaxIdentifier(s string) string {
 	}
 
 	return b.String()
+}
+
+// messageCarrier is an error that keeps its human message apart from the
+// machine tag its Error() string starts with.
+type messageCarrier interface {
+	error
+	Message() string
+}
+
+// rejectionMessage returns the human message of a rejection without the
+// machine tag its Error() string carries, so a message that names another
+// rejection's reason stays prose.
+func rejectionMessage(err error) string {
+	if carrier, ok := errors.AsType[messageCarrier](err); ok {
+		return carrier.Message()
+	}
+
+	return err.Error()
 }
 
 // allRunesMatch reports whether every rune in s satisfies match. The empty

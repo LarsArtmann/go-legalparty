@@ -12,7 +12,10 @@ import (
 type TaxNumber string
 
 // ParseTaxNumber validates and constructs a TaxNumber for the given
-// jurisdiction.
+// jurisdiction. The country is part of the contract: it must be an assigned
+// ISO 3166-1 alpha-2 code (it is normalized, never guessed). A value that is
+// a VAT ID, or a mistyped one, is refused whatever the country: a tax number
+// carries no prefix, so that is the caller's error to fix first.
 func ParseTaxNumber(country CountryCode, s string) (TaxNumber, error) {
 	v := normalizeTaxIdentifier(s)
 	if v == "" {
@@ -20,12 +23,17 @@ func ParseTaxNumber(country CountryCode, s string) (TaxNumber, error) {
 			"a tax number is required")
 	}
 
-	if isPrefixedVATShape(v) {
-		return "", errorfamily.NewRejection("legalparty.tax_number.vat_shape",
-			"a tax number carries no country prefix; parse "+v+" as a VAT ID instead")
+	if err := rejectVATShapedTaxNumber(v); err != nil {
+		return "", err
 	}
 
-	if err := validateTaxNumberBody(country, v); err != nil {
+	cc, err := ParseCountryCode(string(country))
+	if err != nil {
+		return "", errorfamily.NewRejection("legalparty.tax_number.country_invalid",
+			"a tax number is validated for its country: "+rejectionMessage(err))
+	}
+
+	if err := validateTaxNumberBody(cc, v); err != nil {
 		return "", err
 	}
 
@@ -42,6 +50,34 @@ func (t TaxNumber) IsValidFor(country CountryCode) bool {
 	return err == nil
 }
 
+// rejectVATShapedTaxNumber refuses a value that is a VAT ID, a VAT ID with
+// a mistyped digit, or a two-letter prefix followed by digits: a tax number
+// carries no country prefix, and accepting the prefixed form silently
+// conflates the two types the domain keeps apart. The rejection names why
+// the value is no tax number and where it belongs. The check stays narrow on
+// purpose: a broader "prefix plus letters" rule would also refuse tax
+// numbers that merely start with two letters (an Italian codice fiscale
+// does).
+func rejectVATShapedTaxNumber(v string) error {
+	_, err := ParseVATID(v)
+
+	isVATID := err == nil || errorfamily.Code(err) == "legalparty.vat_id.checksum_failed"
+	if !isVATID && !isPrefixedVATShape(v) {
+		return nil
+	}
+
+	// A value the VAT rules refuse is still the VAT ID the caller meant: the
+	// hint names that failure instead of pointing at a parser that refuses
+	// the value too.
+	hint := "parse " + v + " as a VAT ID instead"
+	if err != nil {
+		hint = v + " looks like a VAT ID, but " + rejectionMessage(err)
+	}
+
+	return errorfamily.NewRejection("legalparty.tax_number.vat_shape",
+		"a tax number carries no country prefix; "+hint)
+}
+
 // validateTaxNumberBody enforces the per-jurisdiction shape after separator
 // removal: Germany takes the 10-13 digit national forms, everyone else is
 // format-checked.
@@ -49,29 +85,25 @@ func validateTaxNumberBody(country CountryCode, v string) error {
 	if country == "DE" {
 		if len(v) < 10 || len(v) > 13 {
 			return errorfamily.NewRejection("legalparty.tax_number.national_invalid",
-				"a German Steuernummer has 10 to 13 digits (legacy or ELSTER form)")
+				"a German Steuernummer has 10 to 13 digits (legacy or ELSTER form), got "+v)
 		}
 	} else if len(v) < 5 || len(v) > 16 {
 		return errorfamily.NewRejection("legalparty.tax_number.national_invalid",
-			"a "+string(country)+" tax number is 5 to 16 characters after separator removal")
+			"a tax number with country code "+string(country)+" is 5 to 16 characters after separator removal, got "+v)
 	}
 
 	if !isAllUpperAlphaNumeric(v) {
 		return errorfamily.NewRejection("legalparty.tax_number.national_invalid",
-			"a tax number carries only letters and digits after separator removal")
+			"a tax number carries only letters and digits after separator removal, got "+v)
 	}
 
 	return nil
 }
 
-// minVATPrefixedLength is the shortest string the VAT shape can be:
-// a two-letter country prefix plus at least one digit.
-const minVATPrefixedLength = 3
-
-// isPrefixedVATShape reports whether the value is a two-letter country
-// prefix followed by digits only, the canonical VAT ID shape.
+// isPrefixedVATShape reports whether the value is a two-letter prefix
+// followed by digits only, the shape of a digits-only VAT ID.
 func isPrefixedVATShape(v string) bool {
-	if len(v) < minVATPrefixedLength {
+	if len(v) < minVATIDLength {
 		return false
 	}
 

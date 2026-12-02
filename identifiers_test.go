@@ -247,6 +247,19 @@ func TestNewRegisterRef(t *testing.T) {
 			t.Fatalf("Validate must not mutate: got %+v", r)
 		}
 	})
+
+	t.Run("IsValid mirrors Validate", func(t *testing.T) {
+		t.Parallel()
+
+		complete := RegisterRef{Registry: " de_munich ", Number: " HRB 12345 "}
+		if !complete.IsValid() {
+			t.Fatal("an untrimmed but complete reference must be valid")
+		}
+
+		if (RegisterRef{}).IsValid() || (RegisterRef{Registry: "de_munich"}).IsValid() {
+			t.Fatal("zero value and a reference without number must be invalid")
+		}
+	})
 }
 
 func TestIsValidSurface(t *testing.T) {
