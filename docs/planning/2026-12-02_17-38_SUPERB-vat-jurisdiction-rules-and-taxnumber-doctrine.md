@@ -279,4 +279,19 @@ commit, together with the gaps found while applying them (errata 10 to 13):
 
 ## CI on the pushed commit
 
-_(appended after the push)_
+Pushed as three commits (`b64d63d` code and tests, `d7c052e` docs and gate,
+`49b539a` this plan): `master` `2ed26c8..49b539a`.
+
+| Job                          | Result  | Notes                                                   |
+| ---------------------------- | ------- | ------------------------------------------------------- |
+| test (race, vet, fuzz seeds) | success |                                                         |
+| lint                         | success | 0 issues                                                |
+| canonical-facts              | success | 81 checks                                               |
+| docs-format                  | success | dprint                                                  |
+| consumer-simulation          | success | the import of this module builds in a fresh module      |
+| Workflow Policy (cue vet)    | success |                                                         |
+| govulncheck                  | success | runs inside `test`; green on the stdlib version CI pins |
+
+Run watched with `gh run watch --exit-status`, exit 0. Not run in CI and run
+locally instead: the full buildflow battery (exit 69 only on the known
+`docs-gates audit-all`), the differential check, the consumer suites.
