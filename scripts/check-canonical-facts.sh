@@ -67,14 +67,24 @@ check "REGON serial-unchecked rationale (FEATURES)" \
 check "DE VAT ISO 7064 claim (README)" \
 	README.md 'ISO 7064 Mod 11,10'
 check "DE VAT checksum function" \
-	vatid.go 'func validDEVATChecksum'
+	vatidrules.go 'func validDEVATChecksum'
 
-check "AT/PL fixed-length claim (README)" \
-	README.md 'AT/PL fixed lengths'
-check "AT fixed length 8 (want = 8)" \
-	vatid.go 'want = 8'
-check "PL fixed length 10" \
-	vatid.go 'want = 10'
+check "AT, CH and PL checksum claim (README)" \
+	README.md 'AT, CH and PL'
+check "AT check digit function" \
+	vatidrules.go 'func validATVATChecksum'
+check "AT canonical U fill" \
+	vatidrules.go 'func canonicalATVAT'
+check "Swiss UID check digit weights" \
+	vatidrules.go 'weights := \[8\]int\{5, 4, 3, 2, 7, 6, 5, 4\}'
+check "CH-typed VAT ID runs the Swiss UID rule" \
+	vatid.go '"CH": swissVATRule\(\)'
+check "PL VAT runs the NIP checksum" \
+	vatid.go 'vatChecksum\("Polish NIP", validNIPChecksum\)'
+check "VAT-only prefixes claim (README)" \
+	README.md 'EL / XI / CHE'
+check "VAT-only prefixes in the prefix split" \
+	vatid.go '"EL", "XI"'
 
 check "NL BTW shape claim (README)" \
 	README.md 'NL BTW shape'
@@ -95,6 +105,47 @@ check "TaxNumber DE-only jurisdiction rule (README)" \
 	README.md 'Steuernummer'
 check "TaxNumber per-jurisdiction body validator" \
 	taxnumber.go 'func validateTaxNumberBody'
+check "TaxNumber refuses VAT IDs claim (README)" \
+	README.md 'a VAT ID is refused'
+check "TaxNumber VAT-shape refusal" \
+	taxnumber.go 'func rejectVATShapedTaxNumber'
+check "TaxNumber country rule claim (README)" \
+	README.md 'must be an assigned ISO code'
+check "TaxNumber country rejection code" \
+	taxnumber.go 'legalparty.tax_number.country_invalid'
+check "RegisterRef IsValid" \
+	identifiers.go 'func \(r RegisterRef\) IsValid'
+
+# --- Rejection messages: prose that carries the input, one machine tag ---
+
+check "bare-message helper (no nested machine tag)" \
+	identifiers.go 'func rejectionMessage'
+check "country codes are quoted in messages" \
+	country.go 'strconv.Quote'
+check "VAT shape message carries the typed national part" \
+	vatid.go 'func rejectVATShape'
+vat_shape_line=$(grep -n 'rejectVATShapedTaxNumber(v)' taxnumber.go | head -1 | cut -d: -f1)
+country_line=$(grep -n 'legalparty.tax_number.country_invalid' taxnumber.go | head -1 | cut -d: -f1)
+if [ -n "$vat_shape_line" ] && [ -n "$country_line" ] && [ "$vat_shape_line" -lt "$country_line" ]; then
+	ok "VAT shape check runs before the country check"
+else
+	drift "VAT shape check must run before the country check (taxnumber.go)"
+fi
+
+# --- Rejection codes: AGENTS.md's frozen list is exactly the source's set ----
+
+source_codes=$(grep -ohE --exclude='*_test.go' 'legalparty\.[a-z_]+\.[a-z_]+' ./*.go | sort -u)
+for code in $source_codes; do
+	check "rejection code $code is in the AGENTS.md list" \
+		AGENTS.md "${code//./\\.}"
+done
+for code in $(grep -oE 'legalparty\.[a-z_]+\.[a-z_]+' AGENTS.md | sort -u); do
+	if printf '%s\n' "$source_codes" | grep -qx "$code"; then
+		ok "rejection code $code in AGENTS.md is emitted by a parser"
+	else
+		drift "rejection code $code is named in AGENTS.md but emitted by no parser"
+	fi
+done
 
 # --- Absence: the three drifts that burned a session, and status honesty --
 
@@ -104,6 +155,12 @@ absent "no FI fixed-length VAT row (README)" \
 	README.md '`FI`.*fixed|fixed.*`FI`'
 absent "no PL NIP-linked TaxNumber rule claim (README)" \
 	README.md 'PL NIP-linked'
+absent "no bare 'two-letter country prefix' claim for VAT IDs (README)" \
+	README.md 'two-letter assigned CC prefix'
+absent "no 'keeps a local REGON checksum' claim (README, STACK)" \
+	README.md 'keeps a local REGON'
+absent "no 'keeps a local REGON checksum' claim (STACK)" \
+	STACK.md 'REGON stays local'
 # Status honesty: the legend (lines 13-16) DEFINES the four status words;
 # the checks below forbid them as STATUS ROWS (a row carries a feature-name
 # cell before the marker cell, the legend has the marker first).

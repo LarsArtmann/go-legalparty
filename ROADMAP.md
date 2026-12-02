@@ -13,21 +13,34 @@ excluded"; the `gleif/` code lives on in `cqrs-htmx/legalparty-model`).
 Trigger: any second repo needing registry resolution — then extract, with its
 own STACK.md row.
 
-### More jurisdiction checksums
+### More jurisdiction rules
 
 - **REGON shipped in v0.2.0** (9-digit and 14-digit forms, remainder-10-means-0
-  edge). The remaining half — deleting company-master-data's local copy once
-  it adopts `ParseRegon` — is `TODO_LIST.md` work, not roadmap.
-- **PL VATID checksum**: `ParseVATID` accepts PL national parts on shape only
-  (10 digits); no NIP checksum runs inside the EU-prefixed form. Closing that
-  last known message-vs-check gap is demand-gated (a consumer billing
-  EU-prefixed PL VAT IDs) and would reuse the NIP weights with consumer-repo
-  test updates.
-- VAT national checksums beyond DE (FR/IT/ES/... currently fall to the
-  generic 8-12 shape check). Add per-jurisdiction rules only when a consumer
-  bills that jurisdiction — each rule needs pinned official vectors.
-- TaxNumber jurisdiction rules beyond DE's 10-13 digits (UK UTR, PL NIP-linked
-  form) — same demand gate.
+  edge); company-master-data delegates to `ParseRegon`, so no local
+  identifier checksum is left in the fleet.
+- **Shipped 2026-12-02 (`[Unreleased]`)**: the jurisdiction rule table
+  (`vatRules` in `vatid.go`) with the AT, CH and PL check digits (ports of
+  python-stdnum, agreeing with gobl and with 16,000 generated numbers), the
+  VAT-only prefixes `EL`, `XI` and `CHE`, and the letter-bearing shapes of
+  FR, ES, IE and CY.
+- **Check digits for the shape-only jurisdictions** (FR, ES, IE, CY, EL/XI,
+  GB) are demand-gated: add one only when a consumer bills that jurisdiction.
+  The reference modules are named at the table (python-stdnum `es/nif.py`,
+  `ie/vat.py`, `cy/vat.py`, `gr/vat.py`; gobl `regimes/fr`, `regimes/gb`).
+- **DE VAT IDs that start with `0`**: python-stdnum refuses them, this library
+  accepts them (46 of 4,000 generated numbers in the 2026-12-02 cross-check).
+  Tightening needs a BMF or VIES source that names the rule.
+- **GB government and health forms** (`GD` / `HA`: 5 or 11 characters) stay
+  refused by the generic digits window until a consumer bills a UK public
+  body.
+- **All-zero placeholders** (`NIP` 0000000000, `REGON` 000000000) pass their
+  checksums. Excluding them is a tightening and needs a regulatory source
+  (the reference implementation excludes neither).
+- **Firmenbuch number type** (the Austrian register number with its check
+  letter): blocked on an authoritative algorithm source; `RegisterRef` stays
+  the opaque carrier until then.
+- TaxNumber jurisdiction rules beyond DE's 10-13 digits (UK UTR) — same
+  demand gate.
 
 ### GLEIF vector cadence (report 19-26 §f/38)
 
@@ -37,12 +50,13 @@ scripted refresh (re-fetch pinned LEIs, regenerate vectors, diff) turns that
 cadence manual-now, automatic-later. Trigger: first time a pinned record's
 status changes, or a second LEI-carrying consumer appears — whichever first.
 
-### Jurisdiction rule seam (deepening candidate 2 — speculative)
+### Jurisdiction rule table (deepening candidate 2 — landed 2026-12-02)
 
-If a third or fourth jurisdiction grows real per-country rules, the
-country-switch inside `ParseVATID`/`ParseTaxNumber` deserves a deliberate
-rule-table seam instead of accreting switch cases. Until that demand exists
-the seam is speculative scaffolding — do not build it. Source:
+The country-switch inside `ParseVATID` grew real per-country rules (three
+check digits, four letter-bearing shapes, three VAT-only prefixes) and was
+replaced by `vatRules`: one row per VAT prefix, each naming its canonical
+spelling, its shape and its optional checksum, with its source in the table
+comment. A new jurisdiction is one row. Source:
 `docs/architecture-understanding/2026-11-22_19-10_value-library-deepening.html`.
 
 ### Modularization revisit triggers
@@ -67,5 +81,8 @@ holds while all of these stay false. Revisit the split if any fires:
 
 - Should `RegisterRef.Registry` ever grow a controlled vocabulary, or does
   opacity remain the contract? (Current decision: opaque by design —
-  `identifiers.go:86`. Revisit only if two consumers disagree on registry
+  `identifiers.go`. Revisit only if two consumers disagree on registry
   codes.)
+- Should `GR`-prefixed VAT IDs be stored as the EU's official `EL` spelling?
+  (Current decision: both spellings parse and are stored as typed; a
+  rewrite would change stored values nobody asked to change.)
