@@ -8,6 +8,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
+- Nothing yet.
+
+### Changed
+
+- Nothing yet.
+
+### Fixed
+
+- Nothing yet.
+
+## [v0.4.0] - 2026-12-02
+
+### Added
+
 - Swiss VAT IDs: `ParseVATID` accepts the `CHE` prefix and enforces the Swiss UID check digit (weights 5-4-3-2-7-6-5-4 over the first eight digits, the ninth is 11 minus their sum mod 11; a result of 10 is unassignable, so such numbers are never issued). The language-dependent VAT suffix Swiss invoices print behind the UID (`MWST`, `TVA`, `IVA`, `TPV`) is accepted and stripped on store: `CHE-107.787.577 IVA` stores as `CHE107787577`. The ISO spelling `CH` plus 9 digits runs the same check and is stored as typed. Port of python-stdnum `stdnum/ch/uid.py`; gobl's `regimes/ch` computes the same digit.
 - Austrian UID check digit: `(6 - luhn) mod 10` over the seven digits before it. Port of python-stdnum `stdnum/at/uid.py`; gobl's `regimes/at` computes the same digit. Until now the Austrian form was shape-checked only.
 - `EL` (Greece), `XI` (Northern Ireland) and `CHE` (Switzerland) are accepted as VAT prefixes: a VAT ID no longer has to start with an ISO country code, because three VAT prefixes are not one. `GR` stays accepted and is stored as typed.
