@@ -159,10 +159,10 @@ Module face is truthful; godoc suppression is a licensing tradeoff, not a packag
 new checksum code, second pair of eyes
 9. ◆ Review/finish the in-flight `fuzz_test.go` (untracked WIP from a concurrent session)
 — RESOLVED: landed on master inside merged PR #1 (`f3cc1c1`); CI runs it seed-corpus mode
-10. ◆ Review the uncommitted `.github/dependabot.yml` modification (intent unknown)
-— RESOLVED: committed as `10f55df` (tracks github-actions alongside gomod, minor+patch grouped)
-11. ◆ Verify the new CI workflow (`ff773f9`) has at least one green run gating a PR
-12. ⚑ Run `buildflow --build-mode full` once (only dev mode exercised)
+10. ~~◆ Review the uncommitted `.github/dependabot.yml` modification (intent unknown)~~ done — committed as 10f55df
+~~— RESOLVED: committed as `10f55df` (tracks github-actions alongside gomod, minor+patch grouped)~~
+11. ~~◆ Verify the new CI workflow (`ff773f9`) has at least one green run gating a PR~~ done — PR #1 merged and CI is green on every push
+12. ~~⚑ Run `buildflow --build-mode full` once (only dev mode exercised)~~ done — 2026-11-23: first full battery (report 18-44 f7)
 13. ⚑ Verify FEATURES' new "zero PARTIALLY_FUNCTIONAL rows" claim against code (CHANGELOG
 asserts it; trust but verify)
 
@@ -175,7 +175,7 @@ untrimmed fields or trim them (today `NewRegisterRef` trims, hand-built structs 
 message-vs-check gap in the family)
 17. ★ Lint policy: ratify "regulation constants exempt from mnd" or suppress the 23
 tolerated warnings with justification (needs owner decision, §g3)
-18. ⚑ govulncheck: triage the 12 stdlib advisories (toolchain bump decision)
+18. ~~⚑ govulncheck: triage the 12 stdlib advisories (toolchain bump decision)~~ done — triaged: stdlib advisories are a warning-severity, detect-only finding in the AGENTS.md lint policy
 19. ★ GLEIF live-vector refresh cadence — the two carried LEI records are dated
 2026-11-20; decide what happens when a record is retired in the wild
 20. ⚑ Canonical-facts drift gate (README rows pinned to code symbols) — extend the idea
@@ -191,11 +191,11 @@ to report citations (§e9)
 25. ⚑ dprint plugin decision: local `.wasm` paths vs accept network fetch (preflight
 warns every run)
 26. ◆ buildflow DB VACUUM (state DB 1.10 GB, cache 0.60 GB — preflight advisory)
-27. ◆ Rebuild buildflow binary (be700ae vs HEAD bdcad1e advisory)
-28. ★ Persist the splice script into html-report-kit assets (§e4)
-— DONE 2026-11-22: the original /tmp script was lost to tmp cleanup; the technique is
-recreated as `html-report-kit/assets/splice_report.py` (anchor-span splice, fails loudly
-on non-unique anchors), smoke-tested
+27. ~~◆ Rebuild buildflow binary (be700ae vs HEAD bdcad1e advisory)~~ done — buildflow rebuilt and reinstalled from BuildFlow HEAD f129f43
+28. ~~★ Persist the splice script into html-report-kit assets (§e4)~~ done — 2026-11-22: html-report-kit assets/splice-report.sh
+~~— DONE 2026-11-22: the original /tmp script was lost to tmp cleanup; the technique is~~
+~~recreated as `html-report-kit/assets/splice_report.py` (anchor-span splice, fails loudly~~
+~~on non-unique anchors), smoke-tested~~
 29. ⚑ Decide cadence policy for `docs/architecture-understanding/`, `docs/reviews/`,
 `docs/modularization/` (docs-gates-tracked vs point-in-time snapshots)
 — DECIDED 2026-11-22: point-in-time snapshots, append-only, annotation-tracked;
@@ -204,8 +204,8 @@ recorded in AGENTS.md "Documentation model" snapshot-convention paragraph
 **Doc corpus**
 30. ⚑ Annotate status report `2026-11-22_16-24` §b/§d resolved items inline
 31. ⚑ Add the `docs/status/` snapshot-convention line to AGENTS.md documentation model
-32. ★ Reconcile AGENTS.md Commands/repo-conventions with the new reality (regon.go,
-fuzz_test.go, CI workflow, v0.1.1 tag — written pre-concurrency)
+32. ~~★ Reconcile AGENTS.md Commands/repo-conventions with the new reality (regon.go,~~ done — AGENTS.md names regon.go, fuzz_test.go, CI and v0.4.0
+~~fuzz_test.go, CI workflow, v0.1.1 tag — written pre-concurrency)~~
 33. ⚑ Route the fleet-census item (16-24 report §f/23) to ROADMAP or drop explicitly
 34. ★ Cross-link the four reports + two diagrams (§e8)
 — DONE 2026-11-22: `docs/architecture-understanding/README.md` series index links all
@@ -214,7 +214,7 @@ four reports and both diagram pairs with standing verdicts
 **ROADMAP fuel (demand-gated ideas, not commitments)**
 35. ★ Second checksum jurisdiction (FR/IT/ES): file-per-concept + the named rule seam
 (deepening candidate 2)
-36. ★ EU-wide VAT format table for jurisdictions beyond generic 8–12
+36. ~~★ EU-wide VAT format table for jurisdictions beyond generic 8–12~~ done — at b64d63d: the vatRules table (v0.4.0); remaining check digits are in ROADMAP
 37. ★ Fuzz targets as a CI leg once the WIP lands
 38. ★ LEI refresh tooling (scripted re-fetch + vector regeneration)
 — ROUTED 2026-11-22: ROADMAP theme "GLEIF vector cadence"

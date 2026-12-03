@@ -79,44 +79,44 @@ change — NOT re-run · fuzz — NOT re-run · CI — nothing pushed.
 
 ## f) Next things to get done (ordered)
 
-| #      | Task                                                                                                                                                          | Size             |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| ~~1~~  | Fix the `XY` expectation in `taxnumber_test.go`; `go test -race` green                                                                                        | S **→ resolved** |
-| ~~2~~  | `go vet`, `gofmt -l`, `BUILDFLOW_NO_RESULT_CACHE=1 buildflow -s golangci-lint --build-mode dev` (0 issues steady state)                                       | S **→ resolved** |
-| ~~3~~  | Differential cross-check re-run via an external `/tmp/lp-cross2` module (no repo files): AT, CHE, CH, PL, DE 4,000 each plus the shape sets, vs python-stdnum | S **→ resolved** |
-| ~~4~~  | Consumer sweep re-run: company-master-data `go test ./...`, legalparty-model via `GOWORK`, invoices via `GOWORK`                                              | S **→ resolved** |
-| ~~5~~  | Fuzz 25 s each: `FuzzParseVATID`, `FuzzParseTaxNumber`                                                                                                        | S **→ resolved** |
-| ~~6~~  | Gate script: anchors for the CH rule, the message helper, the `vat_shape`-before-country order; update every "76"                                             | S **→ resolved** |
-| ~~7~~  | CHANGELOG: CH row, new message quote, precedence, nested-tag fix, new cross-check totals                                                                      | S **→ resolved** |
-| ~~8~~  | README VATID row: say `CH` is checked as the UID                                                                                                              | S **→ resolved** |
-| ~~9~~  | FEATURES: vector counts (56 / 34), test-function count (14), cross-check count                                                                                | S **→ resolved** |
-| ~~10~~ | AGENTS.md: CH fact inside the 220-line cap                                                                                                                    | S **→ resolved** |
-| ~~11~~ | Glossary "VAT prefix" and "Rejection" rows: CH typed spelling; messages carry the input and never a nested tag                                                | S **→ resolved** |
-| ~~12~~ | ROADMAP: generated-number count                                                                                                                               | S **→ resolved** |
-| ~~13~~ | Plan: decisions D13 (CH rule), D14 (vat_shape before country), errata rows 10–14, review verdict, post-review re-run numbers                                  | S **→ resolved** |
-| ~~14~~ | `buildflow -s dprint-format --fix`, then `bash scripts/check-canonical-facts.sh .`                                                                            | S **→ resolved** |
-| ~~15~~ | Full battery `BUILDFLOW_NO_RESULT_CACHE=1 buildflow --build-mode full`; only the known `docs-gates audit-all` red allowed                                     | M **→ resolved** |
-| ~~16~~ | Commit 1: code + tests (vatid.go, vatidrules.go, nip.go, taxnumber.go, country.go, identifiers.go, tests, fuzz)                                               | S **→ resolved** |
-| ~~17~~ | Commit 2: docs + gate script                                                                                                                                  | S **→ resolved** |
-| ~~22~~ | Harvest this report's open rows into `TODO_LIST.md` before it is seven days old (`docs-gates freshness`)                                                      | S **→ resolved** |
-| 23     | Check whether sibling repos nest `err.Error()` of a Rejection into prose (fleet-wide bug class)                                                               | M                |
-| 24     | ROADMAP/TODO: per-vector freeze test for rejection codes (report 05-03 remainder)                                                                             | S                |
-| 25     | ROADMAP: decide `GR` → `EL` canonical spelling (owner call)                                                                                                   | S                |
-| 26     | ROADMAP: all-zero NIP/REGON placeholders (needs a regulatory source)                                                                                          | M                |
-| 27     | ROADMAP: Firmenbuch number type (blocked on an algorithm source)                                                                                              | M                |
-| 28     | ROADMAP: check digits for ES/IE/CY/EL/XI/GB (demand-gated)                                                                                                    | M                |
-| 29     | invoices backlog row: fixture `ATU12345678` is not check-valid (`ATU12345675` is)                                                                             | S                |
-| 30     | Malformed prefixed VAT IDs (letter in the digits) still pass as generic tax numbers (P5)                                                                      | M                |
-| 31     | GB government/health VAT forms `GD`/`HA` (P4, demand-gated)                                                                                                   | M                |
-| 32     | TODO_LIST row 1: branching-flow fixed-length-loop warnings                                                                                                    | S                |
-| 33     | TODO_LIST row 2: coverage floor decision + CI surfacing                                                                                                       | S                |
-| 34     | TODO_LIST row: pkg.go.dev v0.3.0 page re-check                                                                                                                | S                |
-| 35     | TODO_LIST row: `example_test.go` runnable godoc examples                                                                                                      | S                |
-| 36     | The 26 older unharvested `docs/status` items (`docs-gates freshness --audit-all`, owner-gated)                                                                | M                |
-| 37     | Release decision: this is a behavior-changing batch (PL, AT, CH, TaxNumber); tag v0.4.0 when the consumers are ready                                          | M                |
-| 38     | A regression-proof copy rule for seeded-drift proofs (never `sed -i` the real file) in AGENTS.md tool gotchas                                                 | S                |
-| 39     | Consumer fixture audit before the release: any `PL1234567890`, `AT` + 8 digits without U, `CH`-typed values                                                   | M                |
-| 40     | Consider one `got <value>` helper so NIP/REGON/LEI messages render an empty input as "nothing" too                                                            | S                |
+| #      | Task                                                                                                                                                                       | Size             |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| ~~1~~  | Fix the `XY` expectation in `taxnumber_test.go`; `go test -race` green                                                                                                     | S **→ resolved** |
+| ~~2~~  | `go vet`, `gofmt -l`, `BUILDFLOW_NO_RESULT_CACHE=1 buildflow -s golangci-lint --build-mode dev` (0 issues steady state)                                                    | S **→ resolved** |
+| ~~3~~  | Differential cross-check re-run via an external `/tmp/lp-cross2` module (no repo files): AT, CHE, CH, PL, DE 4,000 each plus the shape sets, vs python-stdnum              | S **→ resolved** |
+| ~~4~~  | Consumer sweep re-run: company-master-data `go test ./...`, legalparty-model via `GOWORK`, invoices via `GOWORK`                                                           | S **→ resolved** |
+| ~~5~~  | Fuzz 25 s each: `FuzzParseVATID`, `FuzzParseTaxNumber`                                                                                                                     | S **→ resolved** |
+| ~~6~~  | Gate script: anchors for the CH rule, the message helper, the `vat_shape`-before-country order; update every "76"                                                          | S **→ resolved** |
+| ~~7~~  | CHANGELOG: CH row, new message quote, precedence, nested-tag fix, new cross-check totals                                                                                   | S **→ resolved** |
+| ~~8~~  | README VATID row: say `CH` is checked as the UID                                                                                                                           | S **→ resolved** |
+| ~~9~~  | FEATURES: vector counts (56 / 34), test-function count (14), cross-check count                                                                                             | S **→ resolved** |
+| ~~10~~ | AGENTS.md: CH fact inside the 220-line cap                                                                                                                                 | S **→ resolved** |
+| ~~11~~ | Glossary "VAT prefix" and "Rejection" rows: CH typed spelling; messages carry the input and never a nested tag                                                             | S **→ resolved** |
+| ~~12~~ | ROADMAP: generated-number count                                                                                                                                            | S **→ resolved** |
+| ~~13~~ | Plan: decisions D13 (CH rule), D14 (vat_shape before country), errata rows 10–14, review verdict, post-review re-run numbers                                               | S **→ resolved** |
+| ~~14~~ | `buildflow -s dprint-format --fix`, then `bash scripts/check-canonical-facts.sh .`                                                                                         | S **→ resolved** |
+| ~~15~~ | Full battery `BUILDFLOW_NO_RESULT_CACHE=1 buildflow --build-mode full`; only the known `docs-gates audit-all` red allowed                                                  | M **→ resolved** |
+| ~~16~~ | Commit 1: code + tests (vatid.go, vatidrules.go, nip.go, taxnumber.go, country.go, identifiers.go, tests, fuzz)                                                            | S **→ resolved** |
+| ~~17~~ | Commit 2: docs + gate script                                                                                                                                               | S **→ resolved** |
+| ~~22~~ | Harvest this report's open rows into `TODO_LIST.md` before it is seven days old (`docs-gates freshness`)                                                                   | S **→ resolved** |
+| 23     | Check whether sibling repos nest `err.Error()` of a Rejection into prose (fleet-wide bug class) **→ routed to TODO_LIST Medium Impact row 3 (candidate sites named)**      | M                |
+| ~~24~~ | ~~ROADMAP/TODO: per-vector freeze test for rejection codes (report 05-03 remainder)~~ done — the canonical-facts gate pins every code against AGENTS.md                    | ~~S~~            |
+| 25     | ROADMAP: decide `GR` → `EL` canonical spelling (owner call) **→ routed to ROADMAP Open questions (GR vs EL)**                                                              | S                |
+| 26     | ROADMAP: all-zero NIP/REGON placeholders (needs a regulatory source) **→ routed to ROADMAP More jurisdiction rules (all-zero placeholders)**                               | M                |
+| 27     | ROADMAP: Firmenbuch number type (blocked on an algorithm source) **→ routed to ROADMAP More jurisdiction rules (Firmenbuch)**                                              | M                |
+| 28     | ROADMAP: check digits for ES/IE/CY/EL/XI/GB (demand-gated) **→ routed to ROADMAP More jurisdiction rules (check digits)**                                                  | M                |
+| 29     | invoices backlog row: fixture `ATU12345678` is not check-valid (`ATU12345675` is) **→ routed to TODO_LIST High Impact row 1**                                              | S                |
+| 30     | Malformed prefixed VAT IDs (letter in the digits) still pass as generic tax numbers (P5) **→ routed to ROADMAP More jurisdiction rules (malformed prefixed VAT ID)**       | M                |
+| 31     | GB government/health VAT forms `GD`/`HA` (P4, demand-gated) **→ routed to ROADMAP More jurisdiction rules (GB GD and HA)**                                                 | M                |
+| 32     | TODO_LIST row 1: branching-flow fixed-length-loop warnings **→ routed to TODO_LIST Medium Impact row 4**                                                                   | S                |
+| 33     | TODO_LIST row 2: coverage floor decision + CI surfacing **→ routed to TODO_LIST Medium Impact row 5**                                                                      | S                |
+| 34     | TODO_LIST row: pkg.go.dev v0.3.0 page re-check **→ routed to TODO_LIST Low Impact row 1**                                                                                  | S                |
+| 35     | TODO_LIST row: `example_test.go` runnable godoc examples **→ routed to TODO_LIST Low Impact row 2**                                                                        | S                |
+| ~~36~~ | ~~The 26 older unharvested `docs/status` items (`docs-gates freshness --audit-all`, owner-gated)~~ done — 2026-12-03: zero unharvested items                               | ~~M~~            |
+| ~~37~~ | ~~Release decision: this is a behavior-changing batch (PL, AT, CH, TaxNumber); tag v0.4.0 when the consumers are ready~~ done — released as v0.4.0 at a3463bf              | ~~M~~            |
+| ~~38~~ | ~~A regression-proof copy rule for seeded-drift proofs (never `sed -i` the real file) in AGENTS.md tool gotchas~~ done — 2026-12-03: AGENTS.md tool gotchas, proof hygiene | ~~S~~            |
+| 39     | Consumer fixture audit before the release: any `PL1234567890`, `AT` + 8 digits without U, `CH`-typed values **→ routed to TODO_LIST High Impact row 1**                    | M                |
+| 40     | Consider one `got <value>` helper so NIP/REGON/LEI messages render an empty input as "nothing" too **→ routed to ROADMAP More jurisdiction rules (got value renderer)**    | S                |
 
 _(Annotation, same session: §b rows 1 to 5 and §f rows 1 to 17 and 22 were executed and verified after this
 snapshot was written; see the plan's verdict table and errata 10 to 14. Row 9's

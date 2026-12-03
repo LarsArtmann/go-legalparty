@@ -190,16 +190,16 @@ that invalidates part of the M9 citation refresh just completed.
    type-model 287/298/208/260-324, FEATURES 200) to `vatid.go` positions;
    AGENTS.md file list gains `vatid.go`.
 4. Commit M10 (code + tests + docs + formatting wave) with a proper message.
-5. Push master (3 queued commits + M10) — awaiting owner push authorization
-   (§g1) — then verify CI green incl. the new canonical-facts job.
+5. ~~Push master (3 queued commits + M10) — awaiting owner push authorization~~ done — master pushed, CI green on every push since
+   ~~(§g1) — then verify CI green incl. the new canonical-facts job.~~
 6. Re-check pkg.go.dev v0.2.0 render; annotate audit-all items 14/20
    (16-24 §f/20 and 18-44 §f/14) with the verified render verdict.
 7. M11: read legalparty-model's leftover `identifiers_test.go`, rule
    aliases-vs-dead, act; run its aggregate suite pinned to v0.2.0.
 8. M12: `BUILDFLOW_NO_RESULT_CACHE=1 buildflow --build-mode full`; triage
    findings; record baseline in AGENTS.md gotchas.
-9. M13: try `BUILDFLOW_DPRINT_PLUGINS` local-wasm route; apply or document;
-   kill the recurring preflight WARN.
+9. ~~M13: try `BUILDFLOW_DPRINT_PLUGINS` local-wasm route; apply or document;~~ done — decided 2026-11-23: remote fetch accepted; AGENTS.md tool gotchas
+   ~~kill the recurring preflight WARN.~~
 10. M14: encode D3 policy (suppress gochecknoglobals with the "data tables"
     justification; keep wsl) via the buildflow-native config route.
 11. M15: `sqlite3 ~/.local/state/buildflow/buildflow.db VACUUM` (1.07 GB);
@@ -207,8 +207,8 @@ that invalidates part of the M9 citation refresh just completed.
 12. Final: TODO_LIST REGON-row removal + CHANGELOG purge entry; full
     battery (`go test -race`, vet, buildflow, docs-gates, drift gate);
     reconcile the 19-59 foreign file disposition with its owner session.
-13. Post-v0.2.0 wave: M19 recurrence note (next Dependabot wave), monitor
-    first CI runs of the new canonical-facts job.
+13. ~~Post-v0.2.0 wave: M19 recurrence note (next Dependabot wave), monitor~~ done — the canonical-facts job is green on every CI run since
+    ~~first CI runs of the new canonical-facts job.~~
 14. Parked (demand-gated, untouched by design): M16 PL VATID checksum,
     M17 FR/IT/ES + TaxNumber rules, M18 registry IO client.
 

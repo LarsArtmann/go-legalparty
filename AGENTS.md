@@ -39,51 +39,56 @@ No `flake.nix`, no Makefile, no justfile — plain Go module on purpose.
   buildflow-managed) but has no `.buildflow.yml`, so defaults apply. Use
   `buildflow --fix` for repairs, `buildflow -s <tool> --format finding` to
   drill in. Do not run `golangci-lint --fix` by hand (bypasses verify).
-- Formatting: dprint owns markdown/json/yaml (`dprint.json`); Go formatting
-  goes through buildflow.
+- Release smoke: `scripts/release-smoke.sh vX.Y.Z` runs a throwaway program
+  against a published tag through the public proxy (the proxy proof a
+  release needs; add an assertion line when a release ships a headline
+  behavior). Formatting: dprint owns markdown/json/yaml (`dprint.json`); Go
+  formatting goes through buildflow.
 
 ## Tool gotchas
 
 - `.golangci.yml` is buildflow-generated (`-s golangci-lint-auto-configure
   --fix` expands it). Don't hand-curate the linter list; it differs from
   sibling repos by design (per-project tailoring).
-- buildflow's result cache can go stale after NEW files appear — a step
-  that reports "0 files scanned" right after you add files is lying.
+- buildflow's result cache can go stale after NEW files appear and in
+  single-step drill-downs: a step that reports "0 files scanned" is lying.
   Re-run with `BUILDFLOW_NO_RESULT_CACHE=1`.
 - `dprint.json` fetches its four plugins over the network on first use (a
   cold run can hang on it). Decision (2026-11-23): accept the fetch, cached
   in `~/.cache/dprint`; local `.wasm` paths would break CI portability.
 - Lint policy: the three global data tables (`assignedCountryCodes`,
   `countryCodeSet`, `vatRules`) carry `//nolint:gochecknoglobals` with inline
-  justifications instead of disabling the linter, and `wsl_v5` stays
-  enabled — `golangci-lint: 0 issues` is the steady state, so investigate
-  any new finding rather than adding suppressions. Warning-severity
-  detect-only findings are triaged, not chased: fuzz-target seed similarity
-  (art-dupl), fixed-length-loop bounds analysis (branching-flow), the
-  RegisterRef opaque-string swap hazard, go-structure-linter's "use
-  internal/" advisory (a pure value library is all-public by design), and
-  go-auto-upgrade's `lo.SliceToMap` / `lo.Reduce` suggestions (rejected:
-  samber/lo would break the one-dependency floor).
+  justifications, `wsl_v5` stays enabled, and `golangci-lint: 0 issues` is
+  the steady state. Warning-severity detect-only findings are triaged, not
+  chased: art-dupl (fuzz seed similarity), branching-flow (fixed-length
+  loops), govulncheck stdlib advisories, the RegisterRef opaque-string swap
+  hazard, "use internal/" (all-public by design), and `lo.SliceToMap` /
+  `lo.Reduce` (samber/lo would break the one-dependency floor).
 - Full CI-fidelity battery: `BUILDFLOW_NO_RESULT_CACHE=1 buildflow
-  --build-mode full` (~1-10 min). The findings gate exits non-zero on
-  error-severity findings, and a green run still lists warning-severity
-  detect-only ones (art-dupl, branching-flow, govulncheck stdlib) — read the
-  summary, not just the exit code. `--build-mode dev` is the fast loop.
-- `docs-gates run .` runs inside buildflow and FATALs if TODO_LIST.md is
-  missing. `docs-gates freshness` must stay green: harvest a report's open
-  §f rows into TODO_LIST/ROADMAP before it is seven days old.
-  `freshness --audit-all` is red on items older reports carry by reference
-  (owner-gated HARVEST-or-annotate, question g3 of report 2026-11-23_05-03).
-- Reference implementations are on this machine, no web needed: python-stdnum
-  via `uv pip install --no-deps --target /tmp/stdnum python-stdnum`
-  (`PYTHONPATH=/tmp/stdnum/lib`, docstrings carry vectors); gobl in the Go
-  module cache (`~/go/pkg/mod/github.com/invopop/gobl@*/regimes/`). Port from
-  stdnum, cross-check against gobl on generated numbers (pattern: the
-  2026-12-02 plan in `docs/planning/`); the web research tool can be dry.
-- The auto-commit daemon bypasses the formatting lane: it sweeps whatever
-  is in the working tree, unformatted tables included (two master
-  docs-format reds in one day from exactly this). After a daemon sweep
-  lands, run `dprint check` before anything gets pushed.
+  --build-mode full` (~1-10 min); `--build-mode dev` is the fast loop. The
+  findings gate exits non-zero on error-severity findings; read the
+  summary, not just the exit code.
+- `docs-gates run .` runs inside buildflow (FATALs without TODO_LIST.md).
+  `freshness` and `freshness --audit-all` must both be green before a
+  push: every open §f row is rowed in TODO_LIST/ROADMAP or struck as
+  `~~row~~ done at <hash>`; a bare "DONE" in prose passes the eye and
+  fails the gate. Harvest a report's rows the session it lands.
+- Reference implementations are local: python-stdnum via
+  `uv pip install --no-deps --target /tmp/stdnum python-stdnum`
+  (`PYTHONPATH=/tmp/stdnum/lib`), gobl under
+  `$(go env GOMODCACHE)/github.com/invopop/gobl@*/regimes/`. Port from
+  stdnum, cross-check against gobl. Quote a cross-check total in a doc only when its
+  driver is committed under `scripts/`: the v0.4.0 totals came from a
+  `/tmp` driver that died with the machine.
+- The auto-commit daemon bypasses the formatting lane (it sweeps the
+  working tree unformatted) and can sweep files between `git status` and
+  `git commit`, so that commit no-ops. After a sweep run `dprint check`
+  before pushing; before committing, run `git status --short` and make the
+  commit the first command of its own `&&` chain.
+- Proof hygiene: to prove a gate catches a drift, break a COPY under
+  `/tmp` and run the gate on it, never `sed -i` the real file. Count this
+  file with `buildflow -s go-structure-linter`, not `wc -l` (they differ
+  at the 220-line cap).
 
 ## Error contract (public API, treat as frozen)
 
@@ -118,15 +123,13 @@ These encode regulation edges; do not "fix" them without a regulatory source:
   check is deliberately NOT enforced (KRS-published branch REGONs falsify
   it — real master data fails that scheme).
 - **DE VAT**: ISO 7064 Mod 11,10 over all 9 digits, **seed 5**, valid iff
-  final check == 1. Faithful port of python-stdnum `mod_11_10`; verified
-  vectors live in the `validDEVATChecksum` doc comment (BMF example
-  DE136695976 passes, DE136695978 fails).
+  final check == 1 (port of python-stdnum `mod_11_10`; a leading zero is
+  accepted here and refused by stdnum, parked in ROADMAP for a source).
 - **AT VAT**: `U` plus 8 digits, check digit `(6 - luhn) mod 10`; bare
-  `AT` + 8 digits is accepted and **the U is filled in on store** (the
-  official `ATU` form, so both spellings compare equal).
-- **CH VAT**: `CHE` plus 9 digits, or the ISO spelling `CH` (same check,
-  stored as typed), weights 5-4-3-2-7-6-5-4, check digit 11 minus the sum
-  mod 11, **a result of 10 is unassignable**; the invoice suffix
+  `AT` + 8 digits is accepted and **the U is filled in on store**.
+- **CH VAT**: `CHE` or the ISO spelling `CH` plus 9 digits (same check,
+  **stored as typed**), weights 5-4-3-2-7-6-5-4, check digit 11 minus the
+  sum mod 11, **a result of 10 is unassignable**; the invoice suffix
   (`MWST`, `TVA`, `IVA`, `TPV`) is **stripped on store**.
 - **VAT prefix is not a CountryCode**: `EL` (Greece), `XI` (Northern
   Ireland) and `CHE` (Switzerland) are VAT prefixes outside ISO; `GR` is
@@ -148,12 +151,11 @@ These encode regulation edges; do not "fix" them without a regulatory source:
 `VATID`, `TaxNumber`, and `NIP` are deliberately distinct string types:
 
 - A VAT ID starts with a VAT prefix; a national tax number never does.
-  `ParseTaxNumber` rejects a value that is a VAT ID, a VAT ID with a
-  mistyped digit, or two letters followed by digits
-  (`legalparty.tax_number.vat_shape`). The guard is narrow on purpose: a
-  broad "prefix plus letters" rule would also refuse tax numbers that merely
-  start with two letters (an Italian codice fiscale does), so a malformed
-  prefixed VAT ID can still pass as a generic tax number (ROADMAP).
+  `ParseTaxNumber` rejects a VAT ID, a VAT ID with a mistyped digit, or two
+  letters followed by digits (`legalparty.tax_number.vat_shape`), and that
+  check outranks the country check. The guard is narrow on purpose (an
+  Italian codice fiscale starts with letters), so a malformed prefixed VAT
+  ID can still pass as a generic tax number (ROADMAP).
 - A tax number is validated for a country, which must be an assigned ISO
   code (`legalparty.tax_number.country_invalid`).
 - Unprefixed domestic forms (bare NIP) must be normalized to prefixed form by
@@ -170,9 +172,8 @@ These encode regulation edges; do not "fix" them without a regulatory source:
    (`aliases.go` bridges; its duplicate value sources are gone).
 2. `invoices` — delegates its checksum validation (Polish NIP, German VAT
    ID) to this library via `internal/models/tax_id_validation.go`.
-3. `company-master-data` — direct dependency; delegates its NIP, REGON,
-   German VAT and LEI checks to this library (`internal/domain/checksum.go`);
-   its own `go.work` uses this checkout, so its suite runs against the tree.
+3. `company-master-data` — delegates NIP, REGON, German VAT and LEI checks
+   here (`internal/domain/checksum.go`); its `go.work` uses this checkout.
 
 Loosening a validator here can silently un-fix a bug in a consumer; tighten
 only with a regulatory reference and update the three consumers' tests.
@@ -213,5 +214,6 @@ gobl vectors behind the AT / CH / PL ports — so tests need no network.
   strands later commits; that is how the five-skill review artifacts missed
   PR #1).
 - Dependabot: weekly gomod + github-actions updates, minor+patch grouped.
-- Releases: CHANGELOG entry + annotated tag.
+- Releases follow CONTRIBUTING.md; the CHANGELOG header carries the tag
+  date, not the last commit's.
 - `reports/` is a gitignored local artifact dir (coverage output).

@@ -85,6 +85,10 @@ check "VAT-only prefixes claim (README)" \
 	README.md 'EL / XI / CHE'
 check "VAT-only prefixes in the prefix split" \
 	vatid.go '"EL", "XI"'
+check "CH is checked as the UID (README)" \
+	README.md 'CH checked and stored as typed'
+check "CH-typed VAT ID is stored as typed" \
+	vatid.go 'UID and stored as typed'
 
 check "NL BTW shape claim (README)" \
 	README.md 'NL BTW shape'
@@ -161,6 +165,8 @@ absent "no 'keeps a local REGON checksum' claim (README, STACK)" \
 	README.md 'keeps a local REGON'
 absent "no 'keeps a local REGON checksum' claim (STACK)" \
 	STACK.md 'REGON stays local'
+absent "no 'keeps a local REGON checksum' claim (AGENTS)" \
+	AGENTS.md 'keeps a local REGON'
 # Status honesty: the legend (lines 13-16) DEFINES the four status words;
 # the checks below forbid them as STATUS ROWS (a row carries a feature-name
 # cell before the marker cell, the legend has the marker first).
@@ -175,6 +181,11 @@ absent "no MIT license claim (README)" \
 
 # --- License truth --------------------------------------------------------
 
+if [ -x scripts/release-smoke.sh ]; then
+	ok "release smoke script present and executable"
+else
+	drift "scripts/release-smoke.sh is missing or not executable"
+fi
 if [ -f LICENSE ]; then
 	ok "LICENSE file present"
 else

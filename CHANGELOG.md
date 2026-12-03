@@ -8,17 +8,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Added
 
-- Nothing yet.
+- `scripts/release-smoke.sh vX.Y.Z`: runs a throwaway program against a published tag through the public module proxy and asserts each release's headline behavior (seven assertions, pass on v0.4.0; the three v0.4.0 ones fail on v0.3.0).
+- `CONTRIBUTING.md` "Releasing": the seven-step release checklist, including the order (consumers, push, CI green, CHANGELOG and `SECURITY.md`, tag, GitHub Release, smoke test) and the rule that release notes are read end to end before publishing.
 
 ### Changed
 
-- Nothing yet.
+- The canonical-facts gate grew from 81 to 85 checks: the README clause that `CH` is checked and stored as typed is pinned, a stale "keeps a local REGON checksum" claim is forbidden in `AGENTS.md` too, and the release smoke script must exist and be executable.
+- `AGENTS.md`: the `docs-gates` bullet now states the rule (every open report row is rowed or struck; `audit-all` green before a push) instead of a red state; the gobl path names `go env GOMODCACHE`; four gotchas from the v0.4.0 sessions are recorded (the auto-commit daemon racing a commit, proofs on copies only, counting the file with the gating tool, cross-check totals only with a committed driver).
+- `docs/architecture-understanding/README.md` states that the diagrams and the modularity report describe the tree of 2026-11-22, before the `vatid.go` split and the rule table.
+- Every `§f` row of the 2026-11-22 and 2026-11-23 status reports (16-24, 18-44, 19-59, 02-22, 02-57) and of the 2026-12-03 reports carries a verdict (done with evidence, decided against, foreign repo, or routed to `TODO_LIST.md` / `ROADMAP.md`); `docs-gates rows` is clean on all of `docs/status/`.
+- `FEATURES.md` gains a Rejections section (frozen codes, single-tag messages, release smoke test) and corrects four line references that had moved by one.
+- `ROADMAP.md` gains a Decisions section (pkg.go.dev suppression accepted, the v0.4.0 post-review additions shipped without a keep-or-revert verdict, consumer cadence) and carries two ideas that only lived in reports (a malformed prefixed VAT ID as a generic tax number, one `got <value>` renderer).
+- `docs/DOMAIN_LANGUAGE.md` defines the generic row and "demand-gated".
 
 ### Fixed
 
-- Nothing yet.
+- The v0.4.0 header carried the last commit's date (2026-12-02); the tag and the release are dated 2026-12-03. Corrected on `master`; the tag itself is unchanged.
 
-## [v0.4.0] - 2026-12-02
+## [v0.4.0] - 2026-12-03
 
 ### Added
 
