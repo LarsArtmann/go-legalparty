@@ -25,17 +25,27 @@ ticked)_
 
 ## Medium Impact
 
-| # | Task                                                                                             | Effort | Category | Source      |
-| - | ------------------------------------------------------------------------------------------------ | ------ | -------- | ----------- |
-| 1 | Prove branching-flow's fixed-length-loop warnings structurally impossible, or add bounds asserts | S      | Quality  | 05-03 §f 9  |
-| 2 | Coverage floor decision + CI surfacing (full mode already computes it)                           | S      | Quality  | 05-03 §f 13 |
+| # | Task                                                                                                                          | Effort | Category    | Source           |
+| - | ----------------------------------------------------------------------------------------------------------------------------- | ------ | ----------- | ---------------- |
+| 1 | Prove branching-flow's fixed-length-loop warnings structurally impossible, or add bounds asserts                              | S      | Quality     | 05-03 §f 9       |
+| 2 | Coverage floor decision + CI surfacing (full mode already computes it)                                                        | S      | Quality     | 05-03 §f 13      |
+| 3 | Commit the stdnum differential driver to `scripts/` so the CHANGELOG cross-check totals can be re-derived                     | M      | Proof       | 12-03 §f 5       |
+| 4 | Independent re-read of `b64d63d` limited to the post-review additions (CH row, `rejectionMessage`, the `vat_shape` hint)      | S      | Quality     | 12-03 §f 6       |
+| 5 | Find a BMF or VIES source for the DE leading-zero rule, then tighten with a `wantCode` vector or record that stdnum is wrong  | M      | Correctness | 12-03 §f 7       |
+| 6 | Consumer fixture audit before the release: `PL1234567890`, `AT` + 8 digits without U, `CH`-typed and wrong-length `CH` values | M      | Release     | 12-03 §f 9       |
+| 7 | Owner call: keep or revert the post-review additions (CH rule, message rewrites), now on `master`                             | S      | Decision    | 12-03 §f 1, §g 1 |
 
 ## Low Impact
 
-| # | Task                                                         | Effort | Category      | Source      |
-| - | ------------------------------------------------------------ | ------ | ------------- | ----------- |
-| 1 | Re-check pkg.go.dev v0.3.0 page after crawl lag              | S      | Release       | 05-03 §f 11 |
-| 2 | `example_test.go` with runnable NIP/VATID/LEI godoc examples | S      | Documentation | 05-03 §f 12 |
+| # | Task                                                                                                                                 | Effort | Category      | Source      |
+| - | ------------------------------------------------------------------------------------------------------------------------------------ | ------ | ------------- | ----------- |
+| 1 | Re-check pkg.go.dev v0.3.0 page after crawl lag                                                                                      | S      | Release       | 05-03 §f 11 |
+| 2 | `example_test.go` with runnable NIP/VATID/LEI godoc examples                                                                         | S      | Documentation | 05-03 §f 12 |
+| 3 | Re-run the full buildflow battery on `e150598` (only the `audit-all` red allowed); it was not re-run after the last doc-only commits | S      | Quality       | 12-03 §f 4  |
+| 4 | Gate check that every `vatRules` row has one accept and one reject vector                                                            | S      | Quality       | 12-03 §f 26 |
+| 5 | Fuzz seeds for the new rejection shapes (`CH10015521`, `XY12345678`, `DE123`)                                                        | S      | Testing       | 12-03 §f 13 |
+| 6 | README anchor in the canonical-facts gate for "CH checked and stored as typed"                                                       | S      | Quality       | 12-03 §f 30 |
+| 7 | A copy rule for seeded-drift proofs in the AGENTS.md tool gotchas, inside the 220-line cap                                           | S      | Documentation | 12-03 §f 25 |
 
 ### Host hygiene (not repo work — carried here so it has a home)
 
